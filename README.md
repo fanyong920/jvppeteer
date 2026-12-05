@@ -178,6 +178,43 @@ compile "io.github.fanyong920:jvppeteer:3.6.5"
 
 
 
+#### 连接已有的 Chrome
+
+浏览器已经运行时，可以用 `Puppeteer.connect` 连接浏览器级 CDP WebSocket。把本地 Chrome 提供的 `ws://` 地址或托管环境发放的完整 `wss://` 地址设置为环境变量 `BROWSER_CDP_URL`，保留原有路径和查询参数。
+
+```java
+import com.ruiyun.jvppeteer.api.core.Browser;
+import com.ruiyun.jvppeteer.cdp.core.Puppeteer;
+import com.ruiyun.jvppeteer.cdp.entities.ConnectOptions;
+import com.ruiyun.jvppeteer.cdp.entities.Protocol;
+
+public class ExistingChrome {
+    public static void main(String[] args) {
+        String endpoint = System.getenv("BROWSER_CDP_URL");
+        if (endpoint == null || endpoint.trim().isEmpty()) {
+            throw new IllegalArgumentException("请设置 BROWSER_CDP_URL");
+        }
+
+        ConnectOptions options = new ConnectOptions();
+        options.setProtocol(Protocol.CDP);
+        options.setBrowserWSEndpoint(endpoint);
+        try {
+            Browser browser = Puppeteer.connect(options);
+            try {
+                System.out.println("已打开的页面数：" + browser.pages().size());
+            } finally {
+                browser.disconnect();
+            }
+        } catch (Exception e) {
+            System.err.println("CDP 操作失败：" + e.getClass().getSimpleName());
+            System.exit(1);
+        }
+    }
+}
+```
+
+`disconnect()` 只断开此客户端，已有 Chrome 及其标签页可以继续使用。对外部管理的浏览器，结束脚本时使用 `disconnect()`，因为 `close()` 会请求关闭浏览器。托管连接地址可能包含凭证，避免输出完整地址，也避免将未经脱敏的连接异常写入日志。托管连接的获取与重连示例可参考 [Cloudbrowser CDP 连接文档](https://cloudbrowser.tv/docs/connections)。
+
 #### **更多的例子请看项目内的example文件夹** 点击[这里](https://github.com/fanyong920/jvppeteer/tree/master/example/src/main/java/com/ruiyun/example)，是入门级别的例子，对如何使用 Jvppeteer 有很大帮助。或者看看[本项目的WIKI](https://github.com/fanyong920/jvppeteer/wiki)。
 
 ### 三、遇到问题怎么办
